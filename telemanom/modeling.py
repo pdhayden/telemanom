@@ -1,7 +1,6 @@
-from keras.models import Sequential, load_model
-from keras.callbacks import History, EarlyStopping, Callback
-from keras.layers.recurrent import LSTM
-from keras.layers.core import Dense, Activation, Dropout
+from tensorflow.keras.models import Sequential, load_model
+from tensorflow.keras.callbacks import History, EarlyStopping, Callback
+from tensorflow.keras.layers import LSTM, Dense, Activation, Dropout, Input
 import numpy as np
 import os
 import logging
@@ -76,9 +75,11 @@ class Model:
 
         self.model = Sequential()
 
+        self.model.add(Input(shape=(None, channel.X_train.shape[2])))
+
         self.model.add(LSTM(
             self.config.layers[0],
-            input_shape=(None, channel.X_train.shape[2]),
+            # input_shape=(None, channel.X_train.shape[2]),
             return_sequences=True))
         self.model.add(Dropout(self.config.dropout))
 
