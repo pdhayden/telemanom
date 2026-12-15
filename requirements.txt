@@ -2,4 +2,4 @@ numpy
 pandas
 pyyaml
 more_itertools
-tensorflow>=2.16
+tensorflow>=2.22.0
