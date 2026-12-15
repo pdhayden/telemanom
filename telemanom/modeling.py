@@ -1,6 +1,7 @@
 from tensorflow.keras.models import Sequential, load_model
 from tensorflow.keras.callbacks import History, EarlyStopping, Callback
 from tensorflow.keras.layers import LSTM, Dense, Activation, Dropout, Input
+import tensorflow as tf
 import numpy as np
 import os
 import logging
@@ -8,6 +9,11 @@ import logging
 # suppress tensorflow CPU speedup warnings
 os.environ['TF_CPP_MIN_LOG_LEVEL'] = '2'
 logger = logging.getLogger('telemanom')
+
+# allocate GPU memory as needed instead of reserving the whole card up front
+# (the up-front reservation fails with out-of-memory errors under WSL)
+for gpu in tf.config.list_physical_devices('GPU'):
+    tf.config.experimental.set_memory_growth(gpu, True)
 
 
 class Model:
@@ -39,11 +45,8 @@ class Model:
         if not self.config.train:
             try:
                 self.load()
-            except FileNotFoundError:
-                path = os.path.join('data', self.config.use_id, 'models',
-                                    self.chan_id + '.h5')
-                logger.warning('Training new model, couldn\'t find existing '
-                               'model at {}'.format(path))
+            except FileNotFoundError as e:
+                logger.warning('Training new model, {}'.format(e))
                 self.train_new(channel)
                 self.save()
         else:
@@ -55,9 +58,16 @@ class Model:
         Load model for channel.
         """
 
-        logger.info('Loading pre-trained model')
-        self.model = load_model(os.path.join('data', self.config.use_id,
-                                             'models', self.chan_id + '.h5'))
+        # prefer the native .keras format; fall back to legacy .h5 models
+        # (e.g. the original 2018 run)
+        base = os.path.join('data', self.config.use_id, 'models', self.chan_id)
+        for path in (base + '.keras', base + '.h5'):
+            if os.path.exists(path):
+                logger.info('Loading pre-trained model from {}'.format(path))
+                self.model = load_model(path)
+                return
+        raise FileNotFoundError('couldn\'t find existing model at {}.keras '
+                                'or .h5'.format(base))
 
     def train_new(self, channel):
         """
@@ -109,7 +119,7 @@ class Model:
         """
 
         self.model.save(os.path.join('data', self.run_id, 'models',
-                                     '{}.h5'.format(self.chan_id)))
+                                     '{}.keras'.format(self.chan_id)))
 
     def aggregate_predictions(self, y_hat_batch, method='first'):
         """

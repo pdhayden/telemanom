@@ -404,14 +404,14 @@ class ErrorWindow:
         E_seq_max_sorted = np.sort(E_seq_max)[::-1]
         E_seq_max_sorted = np.append(E_seq_max_sorted, [non_anom_max])
 
-        i_to_remove = np.array([])
+        i_to_remove = np.array([], dtype=int)
         for i in range(0, len(E_seq_max_sorted)-1):
             if (E_seq_max_sorted[i] - E_seq_max_sorted[i+1]) \
                     / E_seq_max_sorted[i] < self.config.p:
                 i_to_remove = np.append(i_to_remove, np.argwhere(
                     E_seq_max == E_seq_max_sorted[i]))
             else:
-                i_to_remove = np.array([])
+                i_to_remove = np.array([], dtype=int)
         i_to_remove[::-1].sort()
 
         if len(i_to_remove) > 0:
@@ -449,8 +449,8 @@ class ErrorWindow:
         for e_seq in groups:
 
             score_dict = {
-                "start_idx": e_seq[0] + prior_idx,
-                "end_idx": e_seq[-1] + prior_idx,
+                "start_idx": int(e_seq[0] + prior_idx),
+                "end_idx": int(e_seq[-1] + prior_idx),
                 "score": 0
             }
 
@@ -463,5 +463,5 @@ class ErrorWindow:
 
             # the max score indicates whether anomaly was from regular
             # or inverted errors
-            score_dict['score'] = max([score, inv_score])
+            score_dict['score'] = float(max([score, inv_score]))
             self.anom_scores.append(score_dict)
